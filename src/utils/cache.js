@@ -1,40 +1,56 @@
 const redis = require('redis');
 require('dotenv').config();
 
-// Create Redis client
-const redisClient = redis.createClient({
-  host: process.env.REDIS_HOST || 'localhost',
-  port: process.env.REDIS_PORT || 6379,
-  password: process.env.REDIS_PASSWORD || undefined,
-  retry_strategy: (options) => {
-    if (options.error && options.error.code === 'ECONNREFUSED') {
-      // End reconnecting on a specific error and flush all commands with
-      // an individual error
-      return new Error('The server refused the connection');
-    }
-    if (options.total_retry_time > 1000 * 60 * 60) {
-      // End reconnecting after a specific timeout and flush all commands
-      // with an individual error
-      return new Error('Retry time exhausted');
-    }
-    if (options.attempt > 10) {
-      // End reconnecting with built in error
-      return undefined;
-    }
-    // reconnect after
-    return Math.min(options.attempt * 100, 3000);
-  }
-});
+// Create Redis client only if Redis is configured
+let redisClient;
 
-// Connect to Redis
-redisClient.on('connect', () => {
-  console.log('Connected to Redis');
-});
+if (process.env.REDIS_HOST && process.env.REDIS_HOST !== 'localhost' && process.env.REDIS_HOST !== '::1') {
+  redisClient = redis.createClient({
+    host: process.env.REDIS_HOST || 'localhost',
+    port: process.env.REDIS_PORT || 6379,
+    password: process.env.REDIS_PASSWORD || undefined,
+    retry_strategy: (options) => {
+      if (options.error && options.error.code === 'ECONNREFUSED') {
+        // End reconnecting on a specific error and flush all commands with
+        // an individual error
+        return new Error('The server refused the connection');
+      }
+      if (options.total_retry_time > 1000 * 60 * 60) {
+        // End reconnecting after a specific timeout and flush all commands
+        // with an individual error
+        return new Error('Retry time exhausted');
+      }
+      if (options.attempt > 10) {
+        // End reconnecting with built in error
+        return undefined;
+      }
+      // reconnect after
+      return Math.min(options.attempt * 100, 3000);
+    }
+  });
 
-redisClient.on('error', (err) => {
-  console.warn('Redis error:', err.message);
-  console.warn('Redis caching will be disabled');
-});
+  // Connect to Redis
+  redisClient.on('connect', () => {
+    console.log('Connected to Redis');
+  });
+
+  redisClient.on('error', (err) => {
+    console.warn('Redis error:', err.message);
+    console.warn('Redis caching will be disabled');
+  });
+} else {
+  // Create a mock Redis client for development/local environments
+  redisClient = {
+    isOpen: false,
+    connect: async () => {},
+    ping: async () => {},
+    get: (key, callback) => callback(null, null),
+    setex: (key, duration, data, callback) => callback && callback(null),
+    del: (key, callback) => callback && callback(null),
+    on: () => {}
+  };
+  console.log('Redis not configured. Caching will be disabled.');
+}
 
 // Cache middleware for analytics endpoints
 const cache = (duration = 60) => {

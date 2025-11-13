@@ -104,6 +104,24 @@ docker-compose up --build
 docker-compose exec app npx knex migrate:latest --knexfile src/db/knex.js
 ```
 
+### Render Deployment
+1. Create a new Web Service on Render
+2. Connect your GitHub repository
+3. Set the following environment variables:
+   - `NODE_ENV=production`
+   - `DB_HOST=` (your PostgreSQL host)
+   - `DB_PORT=5432`
+   - `DB_USER=` (your PostgreSQL user)
+   - `DB_PASSWORD=` (your PostgreSQL password)
+   - `DB_NAME=` (your PostgreSQL database name)
+   - `REDIS_HOST=` (your Redis host, if using Redis)
+   - `REDIS_PORT=6379`
+   - `REDIS_PASSWORD=` (your Redis password, if any)
+4. Set the build command: `npm install`
+5. Set the start command: `npm start`
+6. Add a PostgreSQL database as an add-on or use an external PostgreSQL service
+7. Optionally add a Redis add-on if you want caching
+
 ### Testing
 Run the test suite:
 ```bash
