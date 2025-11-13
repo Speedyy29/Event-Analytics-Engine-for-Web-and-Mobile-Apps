@@ -1,4 +1,4 @@
-   const express = require('express');
+const express = require('express');
 const dotenv = require('dotenv');
 const swaggerUi = require('swagger-ui-express');
 const cors = require('cors');
@@ -29,6 +29,17 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Root route - Welcome message with API documentation link
+app.get('/', (req, res) => {
+  res.status(200).json({
+    message: 'Welcome to the Website Analytics API',
+    version: '1.0.0',
+    documentation: '/api-docs',
+    health: '/health',
+    description: 'A scalable backend API for collecting and analyzing website analytics events'
+  });
+});
 
 // Health check endpoint
 app.get('/health', (req, res) => {
